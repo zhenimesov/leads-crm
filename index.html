@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Лиды Астана</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and fast to scan on a phone
+   IDEA a weather map of the sales pipeline: each stage a band on a cold-to-hot scale, leads cool down or heat up
+   PICTURE the kanban itself, full width, columns tinted along the scale
+   COLOUR navy ground in both themes; stage scale #3b4fd8 → #4fc1c6 → #f7e463 → #e8452c; grey for refusals
+   TYPE Red Hat Display 800 for title and figures, Red Hat Text for cards
+   LAYOUT top: title + four figures + filters; below: board scrolling sideways; phone: one column per screen with stage tabs */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--card:#18255a;--line:#26357a;--ink:#eef1ff;--soft:#9fa9d6;--accent:#f7e463}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+h1{font:800 clamp(26px,4vw,36px)/1.05 "Red Hat Display",sans-serif;letter-spacing:-.02em;margin:0}
+header{padding:16px max(3vw,16px) 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 28px;align-items:end}
+.sub{color:var(--soft);font-size:14px;margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:flex-end}
+.stats div{white-space:nowrap}
+.stats b{display:block;font:800 24px/1.1 "Red Hat Display",sans-serif}
+.stats span{color:var(--soft);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(3vw,16px) 12px;align-items:center}
+input,select,textarea{font:16px "Red Hat Text",sans-serif;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+textarea{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
+#q{flex:1 1 200px}
+button{font:700 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.on{background:var(--accent);color:#0b1433;border-color:var(--accent)}
+button.pri{background:var(--accent);color:#0b1433;border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:none;gap:6px;overflow-x:auto;padding:0 16px 10px;scroll-snap-type:x mandatory}
+.tabs button{flex:none;scroll-snap-align:start;font-size:14px}
+.board{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:10px;padding:0 max(3vw,16px) 16px;overflow-x:auto;min-height:0}
+.col{background:var(--panel);border-radius:14px;display:flex;flex-direction:column;min-height:0;border-top:5px solid var(--c)}
+.col h2{font:800 16px "Red Hat Display",sans-serif;margin:0;padding:12px 12px 8px;display:flex;justify-content:space-between;gap:8px}
+.col h2 span{color:var(--soft);font-weight:700}
+.list{padding:0 8px 10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0}
+.col.drop{outline:2px dashed var(--c);outline-offset:-2px}
+.card{background:var(--card);border-radius:10px;padding:10px 12px;cursor:pointer;border:1.5px solid transparent;text-align:left;display:block;width:100%;font-weight:400;min-height:auto;height:auto;flex:none}
+.card:hover{border-color:var(--line)}
+.card b{display:block;font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--soft);font-size:13px;margin-top:3px}
+.tag{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--line);color:var(--ink)}
+.tag.warn{background:#e8452c;color:#fff}
+.tag.a{background:#4fc1c6;color:#0b1433}
+.empty{color:var(--soft);font-size:13px;padding:6px 6px 12px}
+.note{padding:40px 16px;text-align:center;color:var(--soft)}
+dialog{background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(5,8,25,.7)}
+.dh{padding:16px 18px 0;display:flex;justify-content:space-between;gap:12px;align-items:start}
+.dh h3{font:800 22px/1.1 "Red Hat Display",sans-serif;margin:0}
+.db{padding:12px 18px 18px;display:grid;gap:12px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;border:1.5px solid var(--line)}
+.links a.wa{background:#25d366;color:#06240f;border-color:#25d366}
+.stages{display:flex;flex-wrap:wrap;gap:6px}
+.stages button{font-size:14px;min-height:40px;padding:0 10px;border-left:5px solid var(--c)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+.log{display:grid;gap:4px;font-size:14px;max-height:170px;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px}
+.log div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.log time{color:var(--soft);white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--accent);color:#0b1433;font-weight:700;padding:10px 16px;border-radius:10px;display:none;z-index:9}
+.toast.on{display:block}
+@media(max-width:700px){
+ header{grid-template-columns:minmax(0,1fr)}
+ .stats{justify-content:flex-start;gap:6px 20px}
+ .stats b{font-size:20px}
+ .tabs{display:flex}
+ .board{grid-auto-columns:100%;scroll-snap-type:x mandatory;padding:0 12px 12px}
+ .col{scroll-snap-align:start}
+ .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Лиды: сайты для бизнеса</h1><div class="sub" id="sub">Загрузка…</div></div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="Поиск по названию, телефону, адресу" aria-label="Поиск">
+  <select id="niche" aria-label="Ниша"><option value="">Все ниши</option></select>
+  <button id="due" type="button" aria-pressed="false">Пора напомнить</button>
+  <button id="add" type="button">+ Лид</button>
+  <button id="imp" type="button">Импорт CSV</button>
+  <input id="file" type="file" accept=".csv,text/csv,text/plain" hidden>
+</div>
+<nav class="tabs" id="tabs" aria-label="Этапы"></nav>
+<main class="board" id="board"><div class="note">Загрузка…</div></main>
+
+<dialog id="dlg"><form method="dialog" id="df"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const STAGES=[
+ {id:'new',n:'Новые',c:'#3b4fd8'},
+ {id:'sent',n:'Написал',c:'#4a8fd0'},
+ {id:'reply',n:'Ответили',c:'#4fc1c6'},
+ {id:'call',n:'Созвон / демо',c:'#f7e463'},
+ {id:'prepaid',n:'Предоплата',c:'#f29a3a'},
+ {id:'done',n:'Оплачен',c:'#e8452c'},
+ {id:'lost',n:'Отказ',c:'#6b7399'}];
+const SN=Object.fromEntries(STAGES.map(s=>[s.id,s]));
+const DAY=864e5,REMIND=2;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number(v)||0;
+const fmt=n=>num(n).toLocaleString('ru-RU')+' ₸';
+const ago=t=>{if(!t)return '';const d0=new Date();d0.setHours(0,0,0,0);const d=Math.floor((d0-new Date(new Date(t).setHours(0,0,0,0)))/DAY);return d<=0?'сегодня':d===1?'вчера':d+' дн. назад'};
+const dt=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const needs=l=>(l.stage==='sent'||l.stage==='reply'||l.stage==='call')&&l.last&&(Date.now()-l.last)>REMIND*DAY;
+let leads=[],cur=STAGES[0].id,onlyDue=false,openId=null;
+const TG=window.Telegram&&window.Telegram.WebApp;
+const CS=TG&&TG.initData&&TG.CloudStorage&&(!TG.isVersionAtLeast||TG.isVersionAtLeast('6.9'))?TG.CloudStorage:null;
+const LS={k:()=>{try{return Object.keys(localStorage)}catch(e){return []}},g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const cb=(r,j)=>(e,v)=>e?j(e):r(v);
+const st={
+ keys:()=>CS?new Promise((r,j)=>CS.getKeys(cb(r,j))):Promise.resolve(LS.k()),
+ getMany:async ks=>{const out={};for(let i=0;i<ks.length;i+=20){const part=ks.slice(i,i+20);Object.assign(out,CS?await new Promise((r,j)=>CS.getItems(part,cb(r,j))):Object.fromEntries(part.map(k=>[k,LS.g(k)])))}return out},
+ set:(k,v)=>CS?new Promise((r,j)=>CS.setItem(k,v,cb(r,j))):Promise.resolve(LS.s(k,v)),
+ del:k=>CS?new Promise((r,j)=>CS.removeItem(k,cb(r,j))):Promise.resolve(LS.d(k))};
+const pack=l=>{const o={...l};delete o.id;o.log=(o.log||[]).slice(-30);let s=JSON.stringify(o);while(s.length>4000&&o.log.length){o.log.shift();s=JSON.stringify(o)}return s};
+const put=async l=>{await st.set(l.id,pack(l));const i=leads.findIndex(x=>x.id===l.id);if(i<0)leads.push(l);else leads[i]=l};
+const newId=()=>'l_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+
+const filtered=()=>{const q=$('q').value.trim().toLowerCase(),n=$('niche').value;
+ return leads.filter(l=>(!n||l.niche===n)&&(!onlyDue||needs(l))&&(!q||[l.name,l.phone,l.address,l.ig,l.note].join(' ').toLowerCase().includes(q)))};
+
+function render(){
+ const f=filtered();
+ const today=new Date();today.setHours(0,0,0,0);
+ const sentToday=leads.filter(l=>(l.log||[]).some(e=>e.t>=today.getTime()&&/Написал/.test(e.s))).length;
+ const active=leads.filter(l=>!['new','lost'].includes(l.stage||'new')).length;
+ const money=leads.filter(l=>['prepaid','done'].includes(l.stage)).reduce((a,l)=>a+num(l.amount),0);
+ const due=leads.filter(needs).length;
+ $('stats').innerHTML=[[sentToday,'написал сегодня'],[active,'в работе'],[due,'пора напомнить'],[fmt(money),'оплачено и в предоплате']].map(([v,t])=>`<div><b>${esc(v)}</b><span>${t}</span></div>`).join('');
+ $('sub').textContent=`${leads.length} лидов · напоминание через ${REMIND} дня без ответа`;
+ $('due').classList.toggle('on',onlyDue);$('due').setAttribute('aria-pressed',onlyDue);
+ const by=s=>f.filter(l=>(l.stage||'new')===s).sort((a,b)=>(needs(b)-needs(a))||num(b.last)-num(a.last)||String(a.prio).localeCompare(String(b.prio))||num(b.reviews)-num(a.reviews));
+ $('tabs').innerHTML=STAGES.map(s=>`<button type="button" data-s="${s.id}" class="${s.id===cur?'on':''}">${s.n} ${by(s.id).length}</button>`).join('');
+ $('board').innerHTML=STAGES.map(s=>{const items=by(s.id);
+  return `<section class="col" id="col-${s.id}" data-s="${s.id}" style="--c:${s.c}"><h2>${s.n}<span>${items.length}</span></h2><div class="list">${items.map(card).join('')||'<div class="empty">Пусто</div>'}</div></section>`}).join('');
+}
+function card(l){
+ const tags=[];
+ if(needs(l))tags.push('<span class="tag warn">Напомнить</span>');
+ if(l.prio&&String(l.prio).startsWith('A'))tags.push('<span class="tag a">A</span>');
+ return `<button type="button" class="card" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.name)}</b>
+ <div class="meta"><span>${esc(l.niche)}</span>${l.rating?`<span>★ ${esc(l.rating)} · ${esc(l.reviews)}</span>`:''}${tags.join('')}</div>
+ <div class="meta">${l.last?`<span>Последнее: ${ago(l.last)}</span>`:'<span>Не связывался</span>'}${num(l.amount)?`<span>${fmt(l.amount)}</span>`:''}</div></button>`;
+}
+
+async function save(id,patch,logText){
+ const l=leads.find(x=>x.id===id);if(!l)return;
+ const n={...l,...patch};
+ if(logText){n.log=[...(l.log||[]),{t:Date.now(),s:logText}];n.last=Date.now()}
+ try{await put(n)}catch(e){toast('Не сохранилось');return}
+ render();if(openId===id)openLead(id);
+}
+function move(id,s){const l=leads.find(x=>x.id===id);if(!l||(l.stage||'new')===s)return;save(id,{stage:s},'Этап → '+SN[s].n);toast(l.name+' → '+SN[s].n)}
+
+function openLead(id){
+ const l=leads.find(x=>x.id===id);if(!l)return;openId=id;
+ const ph=String(l.phone||'').replace(/\D/g,'');
+ const ig=String(l.ig||'').replace(/^@/,'');
+ $('df').innerHTML=`<div class="dh"><div><h3>${esc(l.name)}</h3><div class="sub">${esc(l.niche)}${l.rating?` · ★ ${esc(l.rating)} (${esc(l.reviews)})`:''} · ${esc(l.address)}</div></div><button value="close" aria-label="Закрыть">✕</button></div>
+ <div class="db">
+  <div class="links">${ph?`<a class="wa" href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a><a href="https://t.me/+${ph}" target="_blank" rel="noopener">${esc(l.phone)}</a>`:''}${/^[\w.]+$/.test(ig)?`<a href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>
+  <div class="row"><button type="button" class="pri" data-act="sent">Написал сейчас</button><button type="button" data-act="reply">Ответили</button><button type="button" data-act="ping">Напомнил</button></div>
+  <div><div class="sub" style="margin:0 0 6px">Этап</div><div class="stages">${STAGES.map(s=>`<button type="button" data-st="${s.id}" style="--c:${s.c}" class="${(l.stage||'new')===s.id?'on':''}">${s.n}</button>`).join('')}</div></div>
+  <div class="two"><label for="f-amount">Сумма сделки, ₸<input id="f-amount" type="number" inputmode="numeric" min="0" step="1000" value="${num(l.amount)||''}"></label>
+  <label for="f-demo">Ссылка на демо<input id="f-demo" type="url" value="${esc(l.demo)}" placeholder="https://"></label></div>
+  <label for="f-note">Заметка<textarea id="f-note" placeholder="С кем говорил, что ответили, когда перезвонить">${esc(l.note)}</textarea></label>
+  <div class="row"><button type="button" data-act="savef">Сохранить</button><button type="button" data-act="del">Удалить лид</button></div>
+  <div class="log">${(l.log||[]).slice().reverse().map(e=>`<div><time>${dt(e.t)}</time><span>${esc(e.s)}</span></div>`).join('')||'<div class="sub">История пуста</div>'}</div>
+ </div>`;
+ if(!$('dlg').open)$('dlg').showModal();
+}
+$('df').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b||!openId)return;
+ const l=leads.find(x=>x.id===openId);if(!l)return;
+ if(b.dataset.st){e.preventDefault();move(openId,b.dataset.st);return}
+ const a=b.dataset.act;if(!a)return;e.preventDefault();
+ if(a==='sent')await save(openId,(l.stage||'new')==='new'?{stage:'sent'}:{},'Написал');
+ if(a==='reply')await save(openId,['new','sent'].includes(l.stage||'new')?{stage:'reply'}:{},'Ответили');
+ if(a==='ping')await save(openId,{},'Напомнил');
+ if(a==='savef'){const p={amount:num($('f-amount').value),demo:$('f-demo').value.trim(),note:$('f-note').value};
+  const ch=p.amount!==num(l.amount)||p.demo!==(l.demo||'')||p.note!==(l.note||'');if(ch){await save(openId,p,p.note!==(l.note||'')?'Заметка изменена':'');toast('Сохранено')}}
+ if(a==='del'){if(b.dataset.sure){const id=openId;try{await st.del(id);leads=leads.filter(x=>x.id!==id);$('dlg').close();render();toast('Удалён')}catch(err){toast('Не удалось удалить')}}else{b.dataset.sure=1;b.textContent='Точно удалить?'}}
+});
+$('dlg').addEventListener('close',()=>{openId=null});
+
+$('board').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openLead(c.dataset.id)});
+$('board').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c)e.dataTransfer.setData('text/plain',c.dataset.id)});
+$('board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(c){e.preventDefault();document.querySelectorAll('.col.drop').forEach(x=>x!==c&&x.classList.remove('drop'));c.classList.add('drop')}});
+$('board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('drop')});
+$('board').addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c)return;e.preventDefault();c.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');if(id)move(id,c.dataset.s)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.s;$('col-'+cur)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});render()});
+$('board').addEventListener('scroll',()=>{if(innerWidth>700)return;const i=Math.round($('board').scrollLeft/$('board').clientWidth);const s=STAGES[i];if(s&&s.id!==cur){cur=s.id;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===cur))}},{passive:true});
+$('q').addEventListener('input',render);$('niche').addEventListener('change',render);
+$('due').addEventListener('click',()=>{onlyDue=!onlyDue;render()});
+
+$('add').addEventListener('click',()=>{
+ openId=null;
+ $('df').innerHTML=`<div class="dh"><h3>Новый лид</h3><button value="close" aria-label="Закрыть">✕</button></div><div class="db">
+ <label for="n-name">Название<input id="n-name" required></label>
+ <div class="two"><label for="n-niche">Ниша<input id="n-niche" list="nl" placeholder="Салон красоты"></label><label for="n-phone">Телефон<input id="n-phone" type="tel" placeholder="+7 7__ ___ __ __"></label></div>
+ <label for="n-ig">Instagram<input id="n-ig" placeholder="@имя"></label>
+ <datalist id="nl">${[...new Set(leads.map(l=>l.niche))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <button type="button" class="pri" id="n-save">Добавить</button></div>`;
+ $('dlg').showModal();
+ $('n-save').onclick=async()=>{const name=$('n-name').value.trim();if(!name){$('n-name').focus();return}
+  try{await put({id:newId(),name,niche:$('n-niche').value.trim()||'Другое',phone:$('n-phone').value.trim(),ig:$('n-ig').value.trim(),stage:'new',prio:'',log:[{t:Date.now(),s:'Добавлен вручную'}],created:Date.now()});$('dlg').close();render();toast('Добавлен')}catch(e){toast('Не удалось добавить')}};
+});
+
+const parseCSV=txt=>{const rows=txt.replace(/^﻿/,'').split(/\r?\n/).filter(r=>r.trim());if(rows.length<2)return [];
+ const h=rows[0].split(';').map(s=>s.trim().toLowerCase());const ix=k=>h.findIndex(x=>x.startsWith(k));
+ const I={niche:ix('ниша'),name:ix('назв'),rating:ix('рейт'),reviews:ix('отзыв'),address:ix('адрес'),phone:ix('тел'),ig:ix('insta'),prio:ix('приор')};
+ return rows.slice(1).map(r=>{const c=r.split(';');const g=k=>I[k]>=0?(c[I[k]]||'').trim():'';return {name:g('name'),niche:g('niche'),rating:g('rating'),reviews:num(g('reviews')),address:g('address'),phone:g('phone'),ig:g('ig'),prio:g('prio')}}).filter(x=>x.name)};
+async function importRows(rows){
+ const have=new Set(leads.map(l=>(l.name+'|'+l.phone).toLowerCase()));let n=0;
+ for(const r of rows){if(have.has((r.name+'|'+r.phone).toLowerCase()))continue;
+  try{await put({id:newId(),...r,stage:'new',log:[{t:Date.now(),s:'Импортирован'}],created:Date.now()});n++}catch(e){toast('Ошибка на «'+r.name+'»');break}
+  if(n%10===0){$('sub').textContent='Импорт… '+n}}
+ setNiches();render();toast('Добавлено лидов: '+n);
+}
+$('imp').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const rows=parseCSV(await f.text());e.target.value='';if(!rows.length){toast('В файле не нашлось лидов');return}await importRows(rows)});
+const setNiches=()=>{const ns=[...new Set(leads.map(l=>l.niche).filter(Boolean))].sort();const sel=$('niche'),v=sel.value;
+ sel.innerHTML='<option value="">Все ниши</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=v};
+document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!TG||!TG.initData)return;e.preventDefault();
+ if(/^https:\/\/t\.me\//.test(a.href)&&TG.openTelegramLink)TG.openTelegramLink(a.href);else TG.openLink(a.href)});
+
+async function load(){
+ try{
+  const ks=(await st.keys()).filter(k=>/^l_/.test(k));
+  const vals=await st.getMany(ks);
+  leads=ks.map(k=>{try{return {...JSON.parse(vals[k]),id:k}}catch(e){return null}}).filter(Boolean);
+ }catch(e){$('board').innerHTML='<div class="note">Не удалось загрузить лиды. Закройте и откройте приложение ещё раз.</div>';return}
+ if(!leads.length){try{const r=await fetch('leads.csv',{cache:'no-store'});if(r.ok){const rows=parseCSV(await r.text());if(rows.length){$('sub').textContent='Первый запуск: загружаю лиды…';await importRows(rows);return}}}catch(e){}}
+ setNiches();
+ if(!leads.length){$('sub').textContent='0 лидов';$('stats').innerHTML='';$('board').innerHTML='<div class="note">Лидов пока нет. Нажмите «Импорт CSV» и выберите файл clients_astana.csv из чата с ботом, или добавьте лида вручную.</div>';return}
+ render();
+}
+if(TG){try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor('#0b1433');TG.setBackgroundColor&&TG.setBackgroundColor('#0b1433')}catch(e){}}
+if(!CS)$('sub').textContent='Вне Telegram: данные хранятся только в этом браузере';
+load();
+}
+</script>
+</body>
+</html>
