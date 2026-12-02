@@ -71,6 +71,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--accent);color:#0b1433;font-weight:700;padding:10px 16px;border-radius:10px;display:none;z-index:9}
 .toast.on{display:block}
+button.demo{background:#4fc1c6;color:#0b1433;border-color:#4fc1c6;width:100%}
 .qa{display:flex;gap:8px;margin-top:10px}
 .qa a,.qa button{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:40px;border-radius:9px;font:700 14px "Red Hat Text",sans-serif;text-decoration:none;padding:0 8px;white-space:nowrap}
 .qa a{background:#25d366;color:#06240f}
@@ -189,6 +190,7 @@ function card(l){
  <div class="meta">${l.last?`<span>Последнее: ${ago(l.last)}</span>`:'<span>Не связывался</span>'}${num(l.amount)?`<span>${fmt(l.amount)}</span>`:''}</div>
  <div class="qa">${ph?`<a href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a>`:''}${nx?`<button type="button" data-next="${nx}">→ ${SN[nx].n}</button>`:''}</div></div>`;
 }
+const BOT='tamoha_AI_BOT';
 const NEXT={new:'sent',sent:'reply',reply:'call',call:'prepaid',prepaid:'done'};
 const mob=matchMedia('(max-width:700px)');
 
@@ -208,6 +210,8 @@ function openLead(id){
  $('df').innerHTML=`<div class="dh"><div><h3>${esc(l.name)}</h3><div class="sub">${esc(l.niche)}${l.rating?` · ★ ${esc(l.rating)} (${esc(l.reviews)})`:''} · ${esc(l.address)}</div></div><button value="close" aria-label="Закрыть">✕</button></div>
  <div class="db">
   <div class="links">${ph?`<a class="wa" href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a><a href="https://t.me/+${ph}" target="_blank" rel="noopener">${esc(l.phone)}</a>`:''}${/^[\w.]+$/.test(ig)?`<a href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>
+  ${ph?`<button type="button" data-act="demo" class="demo">${l.demo?'Пересоздать демо':'Создать демо в боте'}</button>`:''}
+  ${l.demo&&/^https:\/\//.test(l.demo)?`<div class="links"><a href="${esc(l.demo)}" target="_blank" rel="noopener">Открыть демо</a></div>`:''}
   <div class="row"><button type="button" class="pri" data-act="sent">Написал сейчас</button><button type="button" data-act="reply">Ответили</button><button type="button" data-act="ping">Напомнил</button></div>
   <div><div class="sub" style="margin:0 0 6px">Этап</div><div class="stages">${STAGES.map(s=>`<button type="button" data-st="${s.id}" style="--c:${s.c}" class="${(l.stage||'new')===s.id?'on':''}">${s.n}</button>`).join('')}</div></div>
   <div class="two"><label for="f-amount">Сумма сделки, ₸<input id="f-amount" type="number" inputmode="numeric" min="0" step="1000" value="${num(l.amount)||''}"></label>
@@ -226,6 +230,9 @@ $('df').addEventListener('click',async e=>{
  if(a==='sent')await save(openId,(l.stage||'new')==='new'?{stage:'sent'}:{},'Написал');
  if(a==='reply')await save(openId,['new','sent'].includes(l.stage||'new')?{stage:'reply'}:{},'Ответили');
  if(a==='ping')await save(openId,{},'Напомнил');
+ if(a==='demo'){const ph=String(l.phone||'').replace(/\D/g,'').slice(-11);const url='https://t.me/'+BOT+'?start=demo_'+ph;
+  await save(openId,{},'Запросил демо в боте');
+  if(TG&&TG.initData&&TG.openTelegramLink){TG.openTelegramLink(url);setTimeout(()=>{try{TG.close()}catch(e){}},300)}else{location.href=url}}
  if(a==='savef'){const p={amount:num($('f-amount').value),demo:$('f-demo').value.trim(),note:$('f-note').value};
   const ch=p.amount!==num(l.amount)||p.demo!==(l.demo||'')||p.note!==(l.note||'');if(ch){await save(openId,p,p.note!==(l.note||'')?'Заметка изменена':'');toast('Сохранено')}}
  if(a==='del'){if(b.dataset.sure){const id=openId;try{await st.del(id);leads=leads.filter(x=>x.id!==id);$('dlg').close();render();toast('Удалён')}catch(err){toast('Не удалось удалить')}}else{b.dataset.sure=1;b.textContent='Точно удалить?'}}
