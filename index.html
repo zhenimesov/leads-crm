@@ -35,7 +35,8 @@ button:hover{border-color:var(--soft)}
 button.on{background:var(--accent);color:#0b1433;border-color:var(--accent)}
 button.pri{background:var(--accent);color:#0b1433;border-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.tabs{display:none;gap:6px;overflow-x:auto;padding:0 16px 10px;scroll-snap-type:x mandatory}
+.tabs{display:none;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;scroll-snap-align:start;font-size:14px}
 .board{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:10px;padding:0 max(3vw,16px) 16px;overflow-x:auto;min-height:0}
 .col{background:var(--panel);border-radius:14px;display:flex;flex-direction:column;min-height:0;border-top:5px solid var(--c)}
@@ -70,14 +71,38 @@ label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--accent);color:#0b1433;font-weight:700;padding:10px 16px;border-radius:10px;display:none;z-index:9}
 .toast.on{display:block}
+.qa{display:flex;gap:8px;margin-top:10px}
+.qa a,.qa button{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:40px;border-radius:9px;font:700 14px "Red Hat Text",sans-serif;text-decoration:none;padding:0 8px;white-space:nowrap}
+.qa a{background:#25d366;color:#06240f}
+.qa button{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
 @media(max-width:700px){
- header{grid-template-columns:minmax(0,1fr)}
- .stats{justify-content:flex-start;gap:6px 20px}
- .stats b{font-size:20px}
- .tabs{display:flex}
- .board{grid-auto-columns:100%;scroll-snap-type:x mandatory;padding:0 12px 12px}
- .col{scroll-snap-align:start}
+ html,body{height:auto}
+ body{display:block;font-size:16px}
+ header{grid-template-columns:minmax(0,1fr);padding:12px 12px 8px;gap:8px}
+ h1{font-size:20px}
+ header .sub{display:none}
+ .row button{flex:1 1 0;padding:0 8px}
+ .stages button{flex:1 1 30%}
+ .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .stats div{background:var(--panel);border-radius:10px;padding:6px 8px;white-space:normal}
+ .stats b{font-size:17px}
+ .stats span{font-size:13px;line-height:1.15;display:block}
+ .bar{padding:0 12px 8px;gap:6px}
+ #q{flex:1 1 100%}
+ #niche{flex:1 1 0}
+ #imp{display:none}
+ .tabs{display:flex;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 12px 8px;border-bottom:1px solid var(--line)}
+ .board{display:block;padding:10px 12px 80px;overflow:visible}
+ .col{background:none;border:0}
+ .col h2{display:none}
+ .list{padding:0;overflow:visible;gap:10px}
+ .card{padding:14px;border-left:4px solid var(--c)}
+ .card b{font-size:17px}
+ .meta{font-size:14px}
+ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:90vh;border-bottom:0}
+ .dh h3{font-size:20px}
  .two{grid-template-columns:minmax(0,1fr)}
+ .links a{flex:1 1 auto;justify-content:center}
 }
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
 </style>
@@ -90,7 +115,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
 <div class="bar">
   <input id="q" type="search" placeholder="Поиск по названию, телефону, адресу" aria-label="Поиск">
   <select id="niche" aria-label="Ниша"><option value="">Все ниши</option></select>
-  <button id="due" type="button" aria-pressed="false">Пора напомнить</button>
+  <button id="due" type="button" aria-pressed="false">Напомнить</button>
   <button id="add" type="button">+ Лид</button>
   <button id="imp" type="button">Импорт CSV</button>
   <input id="file" type="file" accept=".csv,text/csv,text/plain" hidden>
@@ -146,22 +171,26 @@ function render(){
  const active=leads.filter(l=>!['new','lost'].includes(l.stage||'new')).length;
  const money=leads.filter(l=>['prepaid','done'].includes(l.stage)).reduce((a,l)=>a+num(l.amount),0);
  const due=leads.filter(needs).length;
- $('stats').innerHTML=[[sentToday,'написал сегодня'],[active,'в работе'],[due,'пора напомнить'],[fmt(money),'оплачено и в предоплате']].map(([v,t])=>`<div><b>${esc(v)}</b><span>${t}</span></div>`).join('');
+ $('stats').innerHTML=[[sentToday,'написал сегодня'],[active,'в работе'],[due,'напомнить'],[money>=1e3?Math.round(money/1e3)+'k ₸':fmt(money),'оплачено']].map(([v,t])=>`<div><b>${esc(v)}</b><span>${t}</span></div>`).join('');
  $('sub').textContent=`${leads.length} лидов · напоминание через ${REMIND} дня без ответа`;
  $('due').classList.toggle('on',onlyDue);$('due').setAttribute('aria-pressed',onlyDue);
  const by=s=>f.filter(l=>(l.stage||'new')===s).sort((a,b)=>(needs(b)-needs(a))||num(b.last)-num(a.last)||String(a.prio).localeCompare(String(b.prio))||num(b.reviews)-num(a.reviews));
  $('tabs').innerHTML=STAGES.map(s=>`<button type="button" data-s="${s.id}" class="${s.id===cur?'on':''}">${s.n} ${by(s.id).length}</button>`).join('');
- $('board').innerHTML=STAGES.map(s=>{const items=by(s.id);
+ $('board').innerHTML=(mob.matches?[SN[cur]]:STAGES).map(s=>{const items=by(s.id);
   return `<section class="col" id="col-${s.id}" data-s="${s.id}" style="--c:${s.c}"><h2>${s.n}<span>${items.length}</span></h2><div class="list">${items.map(card).join('')||'<div class="empty">Пусто</div>'}</div></section>`}).join('');
 }
 function card(l){
  const tags=[];
  if(needs(l))tags.push('<span class="tag warn">Напомнить</span>');
  if(l.prio&&String(l.prio).startsWith('A'))tags.push('<span class="tag a">A</span>');
- return `<button type="button" class="card" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.name)}</b>
+ const s=l.stage||'new',nx=NEXT[s],ph=String(l.phone||'').replace(/\D/g,'');
+ return `<div class="card" role="button" tabindex="0" draggable="true" data-id="${esc(l.id)}" style="--c:${SN[s].c}"><b>${esc(l.name)}</b>
  <div class="meta"><span>${esc(l.niche)}</span>${l.rating?`<span>★ ${esc(l.rating)} · ${esc(l.reviews)}</span>`:''}${tags.join('')}</div>
- <div class="meta">${l.last?`<span>Последнее: ${ago(l.last)}</span>`:'<span>Не связывался</span>'}${num(l.amount)?`<span>${fmt(l.amount)}</span>`:''}</div></button>`;
+ <div class="meta">${l.last?`<span>Последнее: ${ago(l.last)}</span>`:'<span>Не связывался</span>'}${num(l.amount)?`<span>${fmt(l.amount)}</span>`:''}</div>
+ <div class="qa">${ph?`<a href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a>`:''}${nx?`<button type="button" data-next="${nx}">→ ${SN[nx].n}</button>`:''}</div></div>`;
 }
+const NEXT={new:'sent',sent:'reply',reply:'call',call:'prepaid',prepaid:'done'};
+const mob=matchMedia('(max-width:700px)');
 
 async function save(id,patch,logText){
  const l=leads.find(x=>x.id===id);if(!l)return;
@@ -203,13 +232,18 @@ $('df').addEventListener('click',async e=>{
 });
 $('dlg').addEventListener('close',()=>{openId=null});
 
-$('board').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openLead(c.dataset.id)});
+$('board').addEventListener('click',e=>{
+ if(e.target.closest('.qa a'))return;
+ const nb=e.target.closest('[data-next]');const c=e.target.closest('.card');if(!c)return;
+ if(nb){e.stopPropagation();move(c.dataset.id,nb.dataset.next);return}
+ openLead(c.dataset.id)});
+$('board').addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openLead(c.dataset.id)}});
+mob.addEventListener('change',render);
 $('board').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c)e.dataTransfer.setData('text/plain',c.dataset.id)});
 $('board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(c){e.preventDefault();document.querySelectorAll('.col.drop').forEach(x=>x!==c&&x.classList.remove('drop'));c.classList.add('drop')}});
 $('board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('drop')});
 $('board').addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c)return;e.preventDefault();c.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');if(id)move(id,c.dataset.s)});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.s;$('col-'+cur)?.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});render()});
-$('board').addEventListener('scroll',()=>{if(innerWidth>700)return;const i=Math.round($('board').scrollLeft/$('board').clientWidth);const s=STAGES[i];if(s&&s.id!==cur){cur=s.id;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===cur))}},{passive:true});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.s;render();b.scrollIntoView&&$('tabs').querySelector('.on')?.scrollIntoView({inline:'center',block:'nearest'});if(scrollY>$('tabs').offsetTop)scrollTo(0,$('tabs').offsetTop)});
 $('q').addEventListener('input',render);$('niche').addEventListener('change',render);
 $('due').addEventListener('click',()=>{onlyDue=!onlyDue;render()});
 
