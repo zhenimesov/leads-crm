@@ -180,8 +180,8 @@ const pack=l=>{const o={...l};delete o.id;o.log=(o.log||[]).slice(-30);let s=JSO
 const put=async l=>{await st.set(l.id,pack(l));const i=leads.findIndex(x=>x.id===l.id);if(i<0)leads.push(l);else leads[i]=l};
 
 // WhatsApp opens with a ready message: seller's name + business name (scripts 1 and 7 from the bot).
-const FEM=new Set(['8945483184']);
-const NAMES={'665964983':'Тамерлан','8945483184':'Мадина'}; // имя в скриптах для клиентов
+const FEM=new Set(['8945483184','967513181']);
+const NAMES={'665964983':'Тамерлан','8945483184':'Мадина','967513181':'Диана'}; // имя в скриптах для клиентов
 const nameOf=u=>NAMES[String(u.id||'')]||(u.first_name||'').trim();
 const waText=l=>{const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||{};const me=nameOf(u)||'[имя]';const f=FEM.has(String(u.id||''));const g=(m,w)=>f?w:m;
  return (l.stage==='new'||!l.stage)

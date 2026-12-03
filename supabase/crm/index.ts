@@ -4,7 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BOT_ID = "9124931267";
-const ALLOWED = new Set(["665964983", "8945483184"]); // owner, Madina
+const ALLOWED = new Set(["665964983", "8945483184", "967513181"]); // owner, Madina, Diana
 const TG_PUBKEY = "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"; // Telegram production key
 const MAX_AGE = 7 * 24 * 3600;
 
