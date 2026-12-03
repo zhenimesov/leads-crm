@@ -177,6 +177,20 @@ async function migrate(){
 }
 const pack=l=>{const o={...l};delete o.id;o.log=(o.log||[]).slice(-30);let s=JSON.stringify(o);while(s.length>4000&&o.log.length){o.log.shift();s=JSON.stringify(o)}return s};
 const put=async l=>{await st.set(l.id,pack(l));const i=leads.findIndex(x=>x.id===l.id);if(i<0)leads.push(l);else leads[i]=l};
+
+// WhatsApp opens with a ready message: seller's name + business name (scripts 1 and 7 from the bot).
+const FEM=new Set(['8945483184']);
+const waText=l=>{const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||{};const me=(u.first_name||'').trim()||'[имя]';const f=FEM.has(String(u.id||''));const g=(m,w)=>f?w:m;
+ return (l.stage==='new'||!l.stage)
+ ?`Здравствуйте! Меня зовут ${me}, я делаю сайты для бизнеса в Астане.
+
+${g('Нашёл','Нашла')} вас в 2ГИС и уже ${g('собрал','собрала')} пример сайта для «${l.name}» по вашим данным: услуги, цены, часы работы, отзывы.
+
+Можно пришлю 2 картинки, как это выглядит на телефоне и компьютере? Ни к чему не обязывает.`
+ :`Здравствуйте! Это ${me}, на днях ${g('присылал','присылала')} пример сайта для «${l.name}».
+
+Успели посмотреть? Если что-то поменять — цвета, фото, тексты — сделаю бесплатно до запуска.`};
+const waUrl=(ph,l)=>'https://wa.me/'+ph+'?text='+encodeURIComponent(waText(l));
 const newId=()=>'l_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
@@ -207,7 +221,7 @@ function card(l){
  return `<div class="card" role="button" tabindex="0" draggable="true" data-id="${esc(l.id)}" style="--c:${SN[s].c}"><b>${esc(l.name)}</b>
  <div class="meta"><span>${esc(l.niche)}</span>${l.rating?`<span>★ ${esc(l.rating)} · ${esc(l.reviews)}</span>`:''}${tags.join('')}</div>
  <div class="meta">${l.last?`<span>Последнее: ${ago(l.last)}</span>`:'<span>Не связывался</span>'}${num(l.amount)?`<span>${fmt(l.amount)}</span>`:''}</div>
- <div class="qa">${ph?`<a href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a>`:''}${nx?`<button type="button" data-next="${nx}">→ ${SN[nx].n}</button>`:''}</div></div>`;
+ <div class="qa">${ph?`<a href="${waUrl(ph,l)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${nx?`<button type="button" data-next="${nx}">→ ${SN[nx].n}</button>`:''}</div></div>`;
 }
 const BOT='tamoha_AI_BOT';
 const NEXT={new:'sent',sent:'reply',reply:'call',call:'prepaid',prepaid:'done'};
@@ -228,7 +242,7 @@ function openLead(id){
  const ig=String(l.ig||'').replace(/^@/,'');
  $('df').innerHTML=`<div class="dh"><div><h3>${esc(l.name)}</h3><div class="sub">${esc(l.niche)}${l.rating?` · ★ ${esc(l.rating)} (${esc(l.reviews)})`:''} · ${esc(l.address)}</div></div><button value="close" aria-label="Закрыть">✕</button></div>
  <div class="db">
-  <div class="links">${ph?`<a class="wa" href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a><a href="https://t.me/+${ph}" target="_blank" rel="noopener">${esc(l.phone)}</a>`:''}${/^[\w.]+$/.test(ig)?`<a href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>
+  <div class="links">${ph?`<a class="wa" href="${waUrl(ph,l)}" target="_blank" rel="noopener">WhatsApp</a><a href="https://t.me/+${ph}" target="_blank" rel="noopener">${esc(l.phone)}</a>`:''}${/^[\w.]+$/.test(ig)?`<a href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>
   ${ph?`<button type="button" data-act="demo" class="demo">${l.demo?'Пересоздать демо':'Создать демо в боте'}</button>`:''}
   ${l.demo&&/^https:\/\//.test(l.demo)?`<div class="links"><a href="${esc(l.demo)}" target="_blank" rel="noopener">Открыть демо</a></div>`:''}
   <div class="row"><button type="button" class="pri" data-act="sent">Написал сейчас</button><button type="button" data-act="reply">Ответили</button><button type="button" data-act="ping">Напомнил</button></div>
