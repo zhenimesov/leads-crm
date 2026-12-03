@@ -151,11 +151,30 @@ const TG=window.Telegram&&window.Telegram.WebApp;
 const CS=TG&&TG.initData&&TG.CloudStorage&&(!TG.isVersionAtLeast||TG.isVersionAtLeast('6.9'))?TG.CloudStorage:null;
 const LS={k:()=>{try{return Object.keys(localStorage)}catch(e){return []}},g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const cb=(r,j)=>(e,v)=>e?j(e):r(v);
-const st={
+// Shared base (Supabase edge function "crm"): owner and team see the same leads. Access is checked by Telegram's signature.
+const API='https://pixpozhnmoumnijjvkhp.supabase.co/functions/v1/crm',OWNER_ID='665964983';
+const remote=async(op,body)=>{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,initData:TG.initData,...body})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j};
+let RC=null;
+const RS=TG&&TG.initData?{
+ keys:async()=>{const j=await remote('list');RC={};(j.leads||[]).forEach(x=>RC[x.id]=typeof x.data==='string'?x.data:JSON.stringify(x.data));return Object.keys(RC)},
+ getMany:async ks=>Object.fromEntries(ks.map(k=>[k,RC?RC[k]:null])),
+ set:(k,v)=>remote('put',{lead:{id:k,data:v}}),
+ del:k=>remote('del',{id:k})}:null;
+const local={
  keys:()=>CS?new Promise((r,j)=>CS.getKeys(cb(r,j))):Promise.resolve(LS.k()),
  getMany:async ks=>{const out={};for(let i=0;i<ks.length;i+=20){const part=ks.slice(i,i+20);Object.assign(out,CS?await new Promise((r,j)=>CS.getItems(part,cb(r,j))):Object.fromEntries(part.map(k=>[k,LS.g(k)])))}return out},
  set:(k,v)=>CS?new Promise((r,j)=>CS.setItem(k,v,cb(r,j))):Promise.resolve(LS.s(k,v)),
  del:k=>CS?new Promise((r,j)=>CS.removeItem(k,cb(r,j))):Promise.resolve(LS.d(k))};
+const st=RS||local;
+// One-time move of the owner's personal leads (Telegram CloudStorage) into the shared base.
+async function migrate(){
+ const me=String(TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id||'');
+ if(me!==OWNER_ID||!CS)return 0;
+ const ks=(await local.keys()).filter(k=>/^l_/.test(k));if(!ks.length)return 0;
+ const vals=await local.getMany(ks);const items=ks.filter(k=>vals[k]).map(k=>({id:k,data:vals[k]}));
+ for(let i=0;i<items.length;i+=50)await remote('bulk',{leads:items.slice(i,i+50)});
+ return items.length;
+}
 const pack=l=>{const o={...l};delete o.id;o.log=(o.log||[]).slice(-30);let s=JSON.stringify(o);while(s.length>4000&&o.log.length){o.log.shift();s=JSON.stringify(o)}return s};
 const put=async l=>{await st.set(l.id,pack(l));const i=leads.findIndex(x=>x.id===l.id);if(i<0)leads.push(l);else leads[i]=l};
 const newId=()=>'l_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -287,10 +306,13 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]
 
 async function load(){
  try{
-  const ks=(await st.keys()).filter(k=>/^l_/.test(k));
+  let ks=(await st.keys()).filter(k=>/^l_/.test(k));
+  if(RS&&!ks.length){$('sub').textContent='Переношу лиды в общую базу…';const n=await migrate();if(n)ks=(await st.keys()).filter(k=>/^l_/.test(k))}
   const vals=await st.getMany(ks);
   leads=ks.map(k=>{try{return {...JSON.parse(vals[k]),id:k}}catch(e){return null}}).filter(Boolean);
- }catch(e){$('board').innerHTML='<div class="note">Не удалось загрузить лиды. Закройте и откройте приложение ещё раз.</div>';return}
+ }catch(e){$('board').innerHTML='<div class="note">'+(/forbidden/.test(e.message)?'Нет доступа к общей базе. Попросите владельца добавить вас.':'Не удалось загрузить лиды. Закройте и откройте приложение ещё раз.')+'</div>';return}
+ const isOwner=String(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id||'')===OWNER_ID;
+ if(RS&&!leads.length&&!isOwner){$('sub').textContent='0 лидов';$('board').innerHTML='<div class="note">Общая база пока пуста. Она заполнится, когда владелец откроет CRM.</div>';return}
  if(!leads.length){try{const r=await fetch('leads.csv',{cache:'no-store'});if(r.ok){const rows=parseCSV(await r.text());if(rows.length){$('sub').textContent='Первый запуск: загружаю лиды…';await importRows(rows);return}}}catch(e){}}
  setNiches();
  if(!leads.length){$('sub').textContent='0 лидов';$('stats').innerHTML='';$('board').innerHTML='<div class="note">Лидов пока нет. Нажмите «Импорт CSV» и выберите файл clients_astana.csv из чата с ботом, или добавьте лида вручную.</div>';return}
@@ -299,6 +321,7 @@ async function load(){
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor('#0b1433');TG.setBackgroundColor&&TG.setBackgroundColor('#0b1433')}catch(e){}}
 if(!CS)$('sub').textContent='Вне Telegram: данные хранятся только в этом браузере';
 load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RS&&!$('dlg').open)load()});
 }
 </script>
 </body>
