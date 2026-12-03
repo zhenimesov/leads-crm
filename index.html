@@ -181,7 +181,9 @@ const put=async l=>{await st.set(l.id,pack(l));const i=leads.findIndex(x=>x.id==
 
 // WhatsApp opens with a ready message: seller's name + business name (scripts 1 and 7 from the bot).
 const FEM=new Set(['8945483184']);
-const waText=l=>{const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||{};const me=(u.first_name||'').trim()||'[имя]';const f=FEM.has(String(u.id||''));const g=(m,w)=>f?w:m;
+const NAMES={'665964983':'Тамерлан','8945483184':'Мадина'}; // имя в скриптах для клиентов
+const nameOf=u=>NAMES[String(u.id||'')]||(u.first_name||'').trim();
+const waText=l=>{const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||{};const me=nameOf(u)||'[имя]';const f=FEM.has(String(u.id||''));const g=(m,w)=>f?w:m;
  return (l.stage==='new'||!l.stage)
  ?`Здравствуйте! Меня зовут ${me}, я делаю сайты для бизнеса в Астане.
 
@@ -193,7 +195,7 @@ ${g('Нашёл','Нашла')} вас в 2ГИС и уже ${g('собрал','
 Успели посмотреть? Если что-то поменять — цвета, фото, тексты — сделаю бесплатно до запуска.`};
 const waUrl=(ph,l)=>'https://wa.me/'+ph+'?text='+encodeURIComponent(waText(l));
 // Responsible person: whoever first writes to the lead in WhatsApp (or takes it in the card).
-const ME=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||{};const MEID=String(ME.id||'');const MENAME=(ME.first_name||'Я').trim();
+const ME=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||{};const MEID=String(ME.id||'');const MENAME=nameOf(ME)||'Я';
 const respLabel=l=>!l.resp?'':l.resp===MEID?'Я':(l.respName||'Коллега');
 const setResps=()=>{const sel=$('resp'),v=sel.value;const others=[...new Map(leads.filter(l=>l.resp&&l.resp!==MEID).map(l=>[l.resp,l.respName||'Коллега'])).entries()];
  sel.innerHTML='<option value="">Все ответственные</option><option value="me">Мои</option><option value="none">Свободные</option>'+others.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===v)?v:''};
