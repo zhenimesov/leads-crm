@@ -292,8 +292,9 @@ const parseCSV=txt=>{const rows=txt.replace(/^﻿/,'').split(/\r?\n/).filter(r=>
  return rows.slice(1).map(r=>{const c=r.split(';');const g=k=>I[k]>=0?(c[I[k]]||'').trim():'';return {name:g('name'),niche:g('niche'),rating:g('rating'),reviews:num(g('reviews')),address:g('address'),phone:g('phone'),ig:g('ig'),prio:g('prio')}}).filter(x=>x.name)};
 async function importRows(rows){
  const have=new Set(leads.map(l=>(l.name+'|'+l.phone).toLowerCase()));let n=0;
- for(const r of rows){if(have.has((r.name+'|'+r.phone).toLowerCase()))continue;
-  try{await put({id:newId(),...r,stage:'new',log:[{t:Date.now(),s:'Импортирован'}],created:Date.now()});n++}catch(e){toast('Ошибка на «'+r.name+'»');break}
+ const fresh=rows.filter(r=>{const k=(r.name+'|'+r.phone).toLowerCase();if(have.has(k))return false;have.add(k);return true}).map(r=>({id:newId(),...r,stage:'new',log:[{t:Date.now(),s:'Импортирован'}],created:Date.now()}));
+ if(RS){for(let i=0;i<fresh.length;i+=50){const part=fresh.slice(i,i+50);try{await remote('bulk',{leads:part.map(l=>({id:l.id,data:pack(l)}))});leads.push(...part);n+=part.length;$('sub').textContent='Импорт… '+n}catch(e){toast('Импорт прервался, откройте CRM ещё раз');break}}}
+ else for(const r of fresh){try{await put(r);n++}catch(e){toast('Ошибка на «'+r.name+'»');break}
   if(n%10===0){$('sub').textContent='Импорт… '+n}}
  setNiches();render();toast('Добавлено лидов: '+n);
 }
@@ -312,6 +313,7 @@ async function load(){
   leads=ks.map(k=>{try{return {...JSON.parse(vals[k]),id:k}}catch(e){return null}}).filter(Boolean);
  }catch(e){$('board').innerHTML='<div class="note">'+(/forbidden/.test(e.message)?'Нет доступа к общей базе. Попросите владельца добавить вас.':'Не удалось загрузить лиды. Закройте и откройте приложение ещё раз.')+'</div>';return}
  const isOwner=String(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id||'')===OWNER_ID;
+ if(RS&&isOwner&&leads.length&&!LS.g('csv_done')){try{const r=await fetch('leads.csv',{cache:'no-store'});const rows=r.ok?parseCSV(await r.text()):[];if(rows.length){await importRows(rows);LS.s('csv_done','1')}}catch(e){}}
  if(RS&&!leads.length&&!isOwner){$('sub').textContent='0 лидов';$('board').innerHTML='<div class="note">Общая база пока пуста. Она заполнится, когда владелец откроет CRM.</div>';return}
  if(!leads.length){try{const r=await fetch('leads.csv',{cache:'no-store'});if(r.ok){const rows=parseCSV(await r.text());if(rows.length){$('sub').textContent='Первый запуск: загружаю лиды…';await importRows(rows);return}}}catch(e){}}
  setNiches();
