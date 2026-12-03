@@ -63,5 +63,14 @@ Deno.serve(async (req) => {
     const { error } = await db.from("leads").delete().eq("id", String(body.id));
     return error ? json({ error: error.message }, 500) : json({ ok: true });
   }
+  if (op === "dm") {
+    // Send a text to the caller's own Telegram DM (e.g. the WhatsApp script). Bot token lives in the TG_TOKEN secret.
+    const tok = Deno.env.get("TG_TOKEN");
+    if (!tok) return json({ error: "no TG_TOKEN secret" }, 501);
+    const text = String(body.text || "").slice(0, 4000);
+    if (!text) return json({ error: "empty" }, 400);
+    const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: uid, text }) });
+    return r.ok ? json({ ok: true }) : json({ error: "telegram " + r.status }, 502);
+  }
   return json({ error: "unknown op" }, 400);
 });
